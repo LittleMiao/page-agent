@@ -2,7 +2,7 @@
 
 一句话，从当前网页发起任务。
 
-**[⬇ 下载 v0.2.0 安装包（ZIP）](https://github.com/LittleMiao/doubao-page-assistant/releases/download/v0.2.0/doubao-page-assistant-v0.2.0.zip)** · **[发布页与升级说明](https://github.com/LittleMiao/doubao-page-assistant/releases/tag/v0.2.0)** · **[安装与使用指南](使用说明.md)**
+**[⬇ 下载 v0.2.0 安装包（ZIP）](https://github.com/LittleMiao/doubao-page-assistant/releases/download/v0.2.0/doubao-page-assistant-v0.2.0.zip)** · **[最新版发布页](https://github.com/LittleMiao/doubao-page-assistant/releases/tag/v0.2.0)** · **[安装与使用指南](使用说明.md)**
 
 下载后解压，加载其中的 extension 文件夹；完整安装步骤见下方“快速开始”。当前版本为实验性预览版。
 
@@ -20,10 +20,6 @@
 6. 首次测试：“只回复当前页面标题，不调用工具、不修改数据”。
 
 详细安装、任务示例、权限、故障排查、更新和卸载见 **[使用指南](使用说明.md)**。
-
-## 从 0.1.1 升级
-
-先等待或停止旧任务。在原项目目录更新源码，再到 Chrome 扩展管理页点“重新加载”，刷新使用页面即可；扩展公钥不变。若放到新目录，需从旧目录卸载桥接、在新目录安装，再重新选择新 extension 目录。升级不会自动续接 0.1.1 已有的单轮任务；新版发起后才按页面保存持续会话。
 
 ## 能做什么
 
