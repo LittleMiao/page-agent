@@ -2,13 +2,17 @@
 
 一句话，从当前网页发起任务。
 
+**[⬇ 下载 v0.2.0 安装包（ZIP）](https://github.com/LittleMiao/doubao-page-assistant/releases/download/v0.2.0/doubao-page-assistant-v0.2.0.zip)** · **[发布页与升级说明](https://github.com/LittleMiao/doubao-page-assistant/releases/tag/v0.2.0)** · **[安装与使用指南](使用说明.md)**
+
+下载后解压，加载其中的 extension 文件夹；完整安装步骤见下方“快速开始”。当前版本为实验性预览版。
+
 一个**非官方、实验性** Chrome Manifest V3 扩展：悬浮头像 → 输入任务 → 自动携带当前页面上下文 → 通过本机 Native Messaging 接入豆包 CLI 的 ACP → 在网页中接收结果。
 
 **当前平台：macOS + Google Chrome。**需要自行安装、登录并获得支持 ACP 的豆包 CLI。本项目不分发 CLI、账号、令牌或内部资源，不保证任何特定账号拥有相应能力。
 
 ## 快速开始
 
-1. 下载源码或发布包并解压到一个长期保留的目录。
+1. [下载 v0.2.0 安装包](https://github.com/LittleMiao/doubao-page-assistant/releases/download/v0.2.0/doubao-page-assistant-v0.2.0.zip)，解压到一个长期保留的目录。
 2. 确认本机 doubao 可用并已登录，帮助支持 acp serve。
 3. 双击“安装本机桥接.command”。
 4. Chrome 打开 chrome://extensions/，开启开发者模式 → 加载已解压的扩展程序 → 选择 extension 文件夹。
