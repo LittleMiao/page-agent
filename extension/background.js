@@ -1,3 +1,4 @@
+importScripts('keybindings.js','widget.js');
 const HOST = 'local.doubao.page_assistant';
 const connections = new Map(), starting = new Set();
 const SCRIPT_ID = 'doubao-page-assistant';
@@ -12,7 +13,7 @@ async function syncScripts() {
   const {origins} = await chrome.permissions.getAll();
   const matches = (origins||[]).filter(x=>/^https?:/.test(x));
   await chrome.scripting.unregisterContentScripts({ids:[SCRIPT_ID]}).catch(()=>{});
-  if(matches.length) await chrome.scripting.registerContentScripts([{id:SCRIPT_ID,matches,js:['content.js'],runAt:'document_idle',allFrames:false,persistAcrossSessions:true}]);
+  if(matches.length) await chrome.scripting.registerContentScripts([{id:SCRIPT_ID,matches,js:['keybindings.js','widget.js','content.js'],runAt:'document_idle',allFrames:false,persistAcrossSessions:true}]);
 }
 chrome.runtime.onInstalled.addListener(()=>{syncScripts();chrome.runtime.openOptionsPage();});
 chrome.runtime.onStartup.addListener(syncScripts);
@@ -21,7 +22,7 @@ chrome.permissions.onRemoved.addListener(syncScripts);
 async function toggle(tab) {
   if(!tab?.id||!/^https?:\/\//.test(tab.url||''))return;
   try {await chrome.tabs.sendMessage(tab.id,{type:'TOGGLE'});}
-  catch {await chrome.scripting.executeScript({target:{tabId:tab.id},files:['content.js']});await chrome.tabs.sendMessage(tab.id,{type:'OPEN'});}
+  catch {await chrome.scripting.executeScript({target:{tabId:tab.id},files:['keybindings.js','widget.js','content.js']});await chrome.tabs.sendMessage(tab.id,{type:'OPEN'});}
 }
 chrome.action.onClicked.addListener(tab=>toggle(tab).catch(console.error));
 chrome.commands.onCommand.addListener(async command=>{
@@ -91,7 +92,8 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
   (async()=>{
     const tabId=sender.tab?.id;
     if(msg.type==='OPEN_OPTIONS'){await chrome.runtime.openOptionsPage();return {};}
-    if(msg.type==='GET_PREFERENCES'){const p=await chrome.storage.local.get('executionMode');return {mode:MODES.has(p.executionMode)?p.executionMode:'default'};}
+    if(msg.type==='GET_PREFERENCES'){const p=await chrome.storage.local.get(['executionMode','keyboardShortcuts','widgetPosition']);return {mode:MODES.has(p.executionMode)?p.executionMode:'default',keyboard:DoubaoPageKeys.normalize(p.keyboardShortcuts),position:DoubaoPageWidget.normalize(p.widgetPosition)};}
+    if(msg.type==='SET_POSITION'&&tabId){const p=DoubaoPageWidget.normalize(msg.position);if(!p)throw new Error('无效位置。');await chrome.storage.local.set({widgetPosition:p});return {};}
     if(msg.type==='SET_MODE'&&tabId){if(!MODES.has(msg.mode))throw new Error('无效模式。');if(active(connections.get(tabId)?.status))throw new Error('任务运行时不能修改模式。');await chrome.storage.local.set({executionMode:msg.mode});return {};}
     if(!tabId)throw new Error('无效标签页。');
     if(msg.type==='GET_STATE')return stateFor(tabId,msg.url||sender.tab.url);

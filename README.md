@@ -2,7 +2,7 @@
 
 一句话，从当前网页发起任务。
 
-**[⬇ 下载 v0.2.0 安装包（ZIP）](https://github.com/LittleMiao/doubao-page-assistant/releases/download/v0.2.0/doubao-page-assistant-v0.2.0.zip)** · **[最新版发布页](https://github.com/LittleMiao/doubao-page-assistant/releases/tag/v0.2.0)** · **[安装与使用指南](使用说明.md)**
+**[⬇ 下载 v0.2.1 安装包（ZIP）](https://github.com/LittleMiao/doubao-page-assistant/releases/download/v0.2.1/doubao-page-assistant-v0.2.1.zip)** · **[最新版发布页](https://github.com/LittleMiao/doubao-page-assistant/releases/tag/v0.2.1)** · **[安装与使用指南](使用说明.md)**
 
 下载后解压，加载其中的 extension 文件夹；完整安装步骤见下方“快速开始”。当前版本为实验性预览版。
 
@@ -12,7 +12,7 @@
 
 ## 快速开始
 
-1. [下载 v0.2.0 安装包](https://github.com/LittleMiao/doubao-page-assistant/releases/download/v0.2.0/doubao-page-assistant-v0.2.0.zip)，解压到一个长期保留的目录。
+1. [下载 v0.2.1 安装包](https://github.com/LittleMiao/doubao-page-assistant/releases/download/v0.2.1/doubao-page-assistant-v0.2.1.zip)，解压到一个长期保留的目录。
 2. 确认本机 doubao 可用并已登录，帮助支持 acp serve。
 3. 双击“安装本机桥接.command”。
 4. Chrome 打开 chrome://extensions/，开启开发者模式 → 加载已解压的扩展程序 → 选择 extension 文件夹。
@@ -30,6 +30,8 @@
 - 精简默认：MR 正文最多 1200 字符，普通页面最多 3000；去重并排除代码差异。可选页面节选（最多 8000）、仅选区（最多 3000）或仅链接。
 - 同一页面完成后继续原 ACP 会话；未变化的快照不重复发送。切换页面隔离会话，返回页面可恢复；顶部“＋”主动新建。
 - 运行中锁定输入和模式，完成后自动清空输入并恢复；“需要审批 / 始终允许”可配置。
+- 默认回车发送、Command＋回车换行；设置里可分别配置发送/换行组合，保护中文输入法确认与重复按键。
+- 头像可拖动并记住相对位置；面板“−”收起、“×”临时隐藏当前页面，扩展图标或刷新可恢复，不屏蔽网站、不停止任务。
 - 无独立公网后台、遥测或 TCP 监听端口。
 
 ## 不是什么
@@ -52,7 +54,7 @@
 
 - 自动测试：采集范围、MR 解析、SPA 路由、输入/隐藏区域排除、URL 参数屏蔽、合成点击防护、重复注入、任务重复发送防护、权限选项校验、完成状态与新任务。
 - 原生桥接：真实三轮只读会话通过，包括第二轮记忆、执行模式切换、断开重连后 session/load 恢复第三轮。
-- v0.2.0 输入锁定、上下文去重上限、持久端口、页面隔离与回到原页面续聊有自动回归测试。
+- v0.2.1 输入锁定、上下文去重上限、持久端口、页面隔离与回到原页面续聊有自动回归测试。
 - 尚未验收：真实用户 Chrome 的完整安装/点击/权限链路、生产 MR 冲突修复、其它操作系统与浏览器。
 
 不把单元测试或 CLI 回包等同于完整浏览器体验验收。

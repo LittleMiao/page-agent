@@ -2,7 +2,7 @@ const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path'),asse
 const store={},local={},ports=[];let serial=0;
 function event(){return {listeners:[],addListener(fn){this.listeners.push(fn);}};}
 const chrome={runtime:{onInstalled:event(),onStartup:event(),onMessage:event(),openOptionsPage:async()=>{},connectNative(){const p={onMessage:event(),onDisconnect:event(),sent:[],closed:false,postMessage(x){this.sent.push(x)},disconnect(){this.closed=true}};ports.push(p);return p;}},permissions:{getAll:async()=>({origins:[]}),onAdded:event(),onRemoved:event()},scripting:{unregisterContentScripts:async()=>{},registerContentScripts:async()=>{},executeScript:async()=>{}},action:{onClicked:event()},commands:{onCommand:event()},tabs:{sendMessage:async()=>{},query:async()=>[],onRemoved:event()},storage:{session:{set:async obj=>Object.assign(store,obj),get:async key=>({[key]:store[key]}),remove:async key=>delete store[key]},local:{set:async obj=>Object.assign(local,obj),get:async key=>({[key]:local[key]})}}};
-vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../extension/background.js'),'utf8'),{chrome,crypto:{randomUUID:()=>String(++serial)},URL,console});
+vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../extension/background.js'),'utf8'),{chrome,importScripts:()=>{},DoubaoPageKeys:require('../extension/keybindings.js'),DoubaoPageWidget:require('../extension/widget.js'),crypto:{randomUUID:()=>String(++serial)},URL,console});
 const handler=chrome.runtime.onMessage.listeners[0];const send=(msg,tab)=>new Promise(r=>handler(msg,{tab},r));
 const emit=(p,obj)=>p.onMessage.listeners[0]({...obj,id:p.sent[p.sent.length-1].id});
 (async()=>{
@@ -26,5 +26,7 @@ const emit=(p,obj)=>p.onMessage.listeners[0]({...obj,id:p.sent[p.sent.length-1].
  assert((await send({type:'RUN',task:'return',context:{url:tab.url}},tab)).ok);assert.equal(ports[2].sent[0].sessionId,'test-session-one','resume returning page');
  emit(ports[2],{type:'done',status:'completed',text:'return'});
  assert((await send({type:'RESET',url:tab.url},tab)).ok);assert.equal((await send({type:'GET_STATE',url:tab.url},tab)).result,null);
- console.log('PASS persistent port, session reuse, page isolation, return-page resume, explicit reset, mode propagation, permission validation, duplicate guard');
+ assert((await send({type:'SET_POSITION',position:{x:0.3,y:0.6}},tab)).ok);assert.equal(local.widgetPosition.x,0.3);
+ assert(!(await send({type:'SET_POSITION',position:{x:'bad',y:0.6}},tab)).ok);
+ console.log('PASS persistent port, session reuse, page isolation, return-page resume, explicit reset, mode propagation, position persistence, permission validation, duplicate guard');
 })().catch(e=>{console.error(e);process.exitCode=1;});

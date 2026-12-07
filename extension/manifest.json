@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "豆包网页助手 · 自用原型",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "在当前网页发起任务，按需采集页面上下文，通过本机原生消息通道交给豆包 CLI。非官方扩展。",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA7m3SdcWnybPoyp5FJmpt1kjPwgVsKue5yIXBrbmpmNZ0bEIilESAImgHOUDLx3fy/jJOX0cOMFXfChBE6yNIN2T2K2Jw8w79zM6eQ9LtAdyR+JEK9NRAeD5z1pKfUSnbz7pu+w4hBPNok4jOyt8mGPW+w73G0oldqyMhXDZy3WOQ76lxVxhpkj7lHyZ9pVntrBVld6ix9mcRlRGZC9G/BQWkbfpz6qd5L8dbH7/XE88CQWxMdJ7FOyB5BhFKKRGPEzlVj0ftcA6mvJb0lUyEp3ZaQV82MK+/KBYbRotLaltmdoo0TWnGinfhlIV0RjWHBwcYcC6u6smoOJKRGu93vQIDAQAB",
   "permissions": ["storage", "nativeMessaging", "activeTab", "scripting"],

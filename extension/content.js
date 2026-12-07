@@ -2,12 +2,12 @@
   if(window.__doubaoPageAssistantLoaded)return;
   window.__doubaoPageAssistantLoaded=true;
   const host=document.createElement('div');host.id='doubao-page-assistant-root';
-  host.style.cssText='all:initial;position:fixed;right:22px;bottom:28px;z-index:2147483647;display:block;';
+  host.style.cssText='all:initial;position:fixed;width:56px;height:56px;z-index:2147483647;display:block;';
   const root=host.attachShadow({mode:'closed'});
   root.innerHTML=`<style>
   :host{color-scheme:light}*{box-sizing:border-box}button,textarea,input,select{font:inherit}button{cursor:pointer;border:0}button:disabled{opacity:.5;cursor:not-allowed}
-  .orb{width:56px;height:56px;border-radius:50%;background:#fff;border:1px solid #e3e6ed;box-shadow:0 5px 22px #102b4c25;display:grid;place-items:center;float:right}.orb img{width:49px;height:49px;border-radius:50%}.orb.busy{outline:3px solid #79a8f5}
-  .panel{font:14px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#273040;background:#fff;border:1px solid #e3e6ed;border-radius:20px;width:min(390px,calc(100vw - 32px));box-shadow:0 14px 60px #102b4c30;margin-bottom:14px;max-height:calc(100vh - 115px);overflow:auto}
+  .orb{width:56px;height:56px;touch-action:none;user-select:none;border-radius:50%;background:#fff;border:1px solid #e3e6ed;box-shadow:0 5px 22px #102b4c25;display:grid;place-items:center;cursor:grab}.orb:active{cursor:grabbing}.orb img{width:49px;height:49px;border-radius:50%;pointer-events:none}.orb.busy{outline:3px solid #79a8f5}
+  .panel{position:absolute;font:14px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#273040;background:#fff;border:1px solid #e3e6ed;border-radius:20px;width:min(390px,calc(100vw - 16px));box-shadow:0 14px 60px #102b4c30;overflow:auto}
   [hidden]{display:none!important}.head{display:flex;align-items:center;gap:5px;padding:13px 16px;border-bottom:1px solid #f1f2f4}.head strong{flex:1;font-size:15px}.icon{background:transparent;color:#657082;padding:4px 7px;border-radius:7px}.icon:hover{background:#f0f3f8}
   .body{padding:16px}.target{font-size:12px;color:#657082;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:10px}.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.chip{font-size:12px;background:#f2f5fa;color:#435269;border-radius:8px;padding:5px 10px}.chip:hover{background:#e7eef9}
   textarea{width:100%;min-height:95px;max-height:180px;resize:vertical;border:1px solid #e0e5ed;border-radius:12px;padding:11px;color:#273040;background:#fff;outline:none}textarea:focus{border-color:#8aacf0;box-shadow:0 0 0 3px #4788ef12}textarea:disabled{background:#f4f6fa;color:#7a8598;resize:none}
@@ -16,16 +16,28 @@
   details{margin-top:12px;color:#657082;font-size:12px}summary{cursor:pointer}.preview{max-height:170px;overflow:auto;white-space:pre-wrap;word-break:break-word;font:12px/1.6 -apple-system,sans-serif;color:#687487;background:#f6f8fb;padding:8px;border-radius:8px}.scope{margin:9px 0}
   .status{font-size:12px;color:#657082;margin-top:10px}.result{margin-top:12px;white-space:pre-wrap;word-break:break-word;max-height:30vh;overflow:auto;font-size:13px;border-top:1px solid #edf0f5;padding-top:12px}.note{font-size:11px;color:#8893a3;margin-top:9px}.permissions{font-size:12px}.permissions button{margin:3px}
   </style>
-  <section class="panel" hidden aria-label="豆包网页助手"><div class="head"><strong>豆包网页助手</strong><button class="icon reset" title="新建会话">＋</button><button class="icon settings" title="设置">⚙</button><button class="icon close" title="收起">×</button></div>
+  <section class="panel" hidden aria-label="豆包网页助手"><div class="head"><strong>豆包网页助手</strong><button class="icon reset" title="新建会话">＋</button><button class="icon settings" title="设置">⚙</button><button class="icon collapse" title="收起面板">−</button><button class="icon close" title="当前页面临时隐藏">×</button></div>
   <div class="body"><div class="target"></div><div class="chips"></div><textarea placeholder="说动作就好，例如：解决 Conflict" aria-label="当前网页任务" maxlength="8000"></textarea>
   <div class="toolbar"><span class="conversation">新会话</span><label>执行模式 <select class="mode" aria-label="执行模式"><option value="default">需要审批</option><option value="bypass_permissions">始终允许</option></select></label></div>
   <div class="actions"><button class="primary send">交给豆包</button><button class="secondary stop" hidden>停止</button></div>
   <details><summary>本次页面上下文 <span class="size"></span></summary><div class="scope"><label>范围 <select class="scope-select"><option value="smart">精简（默认）</option><option value="page">页面节选</option><option value="selection">仅选中文字</option><option value="link">仅链接与标题</option></select></label></div><pre class="preview"></pre></details>
   <div class="status" role="status"></div><div class="permissions" hidden></div><div class="result" hidden></div><div class="note">非官方扩展 · 本机豆包 CLI</div></div></section>
-  <button class="orb" title="在当前网页问豆包" aria-label="打开豆包网页助手"><img alt="" src="${chrome.runtime.getURL('icons/128.png')}"></button>`;
+  <button class="orb" title="在当前网页问豆包" aria-label="打开豆包网页助手"><img alt="" draggable="false" src="${chrome.runtime.getURL('icons/128.png')}"></button>`;
   document.documentElement.appendChild(host);
   const $=s=>root.querySelector(s);
   let snapshot,selected='',busy=false,currentId='',selectionUrl=location.href,viewKey='',hasSession=false;
+  let keyboard=DoubaoPageKeys.normalize(null);
+  let widgetPosition=null,position=DoubaoPageWidget.restore(null,innerWidth,innerHeight),drag=null,suppressClick=false;
+  function layout(){
+    position=DoubaoPageWidget.clampPosition(position.x,position.y,innerWidth,innerHeight);
+    host.style.left=position.x+'px';host.style.top=position.y+'px';
+    const p=DoubaoPageWidget.panel(position,innerWidth,innerHeight),panel=$('.panel');
+    panel.style.left=p.left+'px';panel.style.width=p.width+'px';panel.style.maxHeight=p.available+'px';
+    panel.style.top=p.upward?'auto':'70px';panel.style.bottom=p.upward?'70px':'auto';
+  }
+  layout();
+  chrome.runtime.sendMessage({type:'GET_PREFERENCES'}).then(r=>{if(r?.ok&&!drag){widgetPosition=DoubaoPageWidget.normalize(r.result.position);position=DoubaoPageWidget.restore(widgetPosition,innerWidth,innerHeight);layout();}}).catch(()=>{});
+  window.addEventListener('resize',()=>{position=DoubaoPageWidget.restore(widgetPosition,innerWidth,innerHeight);layout();});
   const clean=(text,max=30000)=>String(text||'').replace(/\u0000/g,'').replace(/\r/g,'').replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim().slice(0,max);
   function safeUrl(value){
     const u=new URL(value,location.href);u.username='';u.password='';
@@ -84,8 +96,10 @@
   }
   async function open(){
     if(selectionUrl!==location.href){selected='';selectionUrl=location.href;}selected=window.getSelection()?.toString()||selected;
-    $('.panel').hidden=false;refresh();
-    const prefs=await chrome.runtime.sendMessage({type:'GET_PREFERENCES'}).catch(()=>null);if(prefs?.ok)$('.mode').value=prefs.result.mode;
+    host.style.display='block';$('.panel').hidden=false;layout();refresh();
+    const prefs=await chrome.runtime.sendMessage({type:'GET_PREFERENCES'}).catch(()=>null);
+    if(prefs?.ok){$('.mode').value=prefs.result.mode;keyboard=DoubaoPageKeys.normalize(prefs.result.keyboard);}
+    $('textarea').title=`${DoubaoPageKeys.label(keyboard.send)} 发送；${DoubaoPageKeys.label(keyboard.newline)} 换行`;
     await restore();if(!busy)$('textarea').focus();
   }
   const statusLabel=s=>({connecting:'正在连接豆包…',running:'豆包正在处理…',stopping:'正在停止…',waiting_permission:'等待操作权限',completed:'本轮完成，可继续补充',cancelled:'已停止，可继续补充',failed:'本轮未完成，请核实后继续',timeout:'任务超时，请检查后再发起'}[s]||s);
@@ -101,8 +115,36 @@
     $('.send').textContent=value?'处理中…':hasSession?'继续会话':'交给豆包';if(!value)$('.permissions').hidden=true;
   }
   function showResult(text){$('.result').hidden=false;$('.result').textContent=text;$('.result').scrollTop=$('.result').scrollHeight;}
-  $('.orb').addEventListener('click',e=>{if(e.isTrusted)$('.panel').hidden?open():$('.panel').hidden=true;});
-  $('.close').addEventListener('click',e=>{if(e.isTrusted)$('.panel').hidden=true;});
+  $('.orb').addEventListener('pointerdown',e=>{
+    if(!e.isTrusted||e.button!==0)return;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:{...position},moved:false,panelOpen:!$('.panel').hidden};
+    $('.orb').setPointerCapture(e.pointerId);
+  });
+  $('.orb').addEventListener('pointermove',e=>{
+    if(!e.isTrusted||!drag||drag.id!==e.pointerId)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(!drag.moved&&Math.hypot(dx,dy)<5)return;
+    drag.moved=true;e.preventDefault();$('.panel').hidden=true;
+    position=DoubaoPageWidget.clampPosition(drag.start.x+dx,drag.start.y+dy,innerWidth,innerHeight);layout();
+  });
+  function endDrag(e,cancel=false){
+    if(!drag||drag.id!==e.pointerId)return;
+    const finished=drag;drag=null;
+    if($('.orb').hasPointerCapture?.(e.pointerId))$('.orb').releasePointerCapture(e.pointerId);
+    if(finished.moved){
+      suppressClick=true;widgetPosition=DoubaoPageWidget.store(position,innerWidth,innerHeight);
+      chrome.runtime.sendMessage({type:'SET_POSITION',position:widgetPosition}).catch(()=>{});
+      if(finished.panelOpen&&!cancel){$('.panel').hidden=false;layout();}
+      setTimeout(()=>{suppressClick=false;},300);
+    }
+  }
+  $('.orb').addEventListener('pointerup',e=>{if(e.isTrusted)endDrag(e);});
+  $('.orb').addEventListener('pointercancel',e=>{if(e.isTrusted)endDrag(e,true);});
+  $('.orb').addEventListener('click',e=>{if(e.isTrusted&&!suppressClick)$('.panel').hidden?open():$('.panel').hidden=true;});
+  $('.orb').title='点击提问 · 拖动移动 · 右键临时隐藏';
+  $('.orb').addEventListener('contextmenu',e=>{if(e.isTrusted){e.preventDefault();$('.panel').hidden=true;host.style.display='none';}});
+  $('.collapse').addEventListener('click',e=>{if(e.isTrusted)$('.panel').hidden=true;});
+  $('.close').addEventListener('click',e=>{if(e.isTrusted){$('.panel').hidden=true;host.style.display='none';}});
   $('.settings').addEventListener('click',e=>{if(e.isTrusted)chrome.runtime.sendMessage({type:'OPEN_OPTIONS'});});
   $('.reset').addEventListener('click',async e=>{
     if(!e.isTrusted||busy)return;const r=await chrome.runtime.sendMessage({type:'RESET',url:snapshot.url});
@@ -122,7 +164,16 @@
     catch(e){setBusy(false);$('.status').textContent=e.message;}
   }
   $('.send').addEventListener('click',e=>{if(e.isTrusted)send();});
-  $('textarea').addEventListener('keydown',e=>{if(e.isTrusted&&(e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();send();}});
+  $('textarea').addEventListener('keydown',e=>{
+    if(!e.isTrusted||busy||e.isComposing||e.keyCode===229)return;
+    const action=DoubaoPageKeys.action(e,keyboard);
+    if(action==='send'){e.preventDefault();e.stopPropagation();send();}
+    else if(action==='newline'){
+      e.preventDefault();e.stopPropagation();
+      const input=$('textarea'),start=input.selectionStart,end=input.selectionEnd;
+      if(input.value.length-(end-start)<input.maxLength){input.setRangeText('\n',start,end,'end');input.dispatchEvent(new Event('input',{bubbles:true}));}
+    }
+  });
   $('.stop').addEventListener('click',e=>{if(e.isTrusted){chrome.runtime.sendMessage({type:'CANCEL'});$('.status').textContent='正在停止…';}});
   document.addEventListener('mouseup',()=>{const s=window.getSelection()?.toString();if(s){selected=s;selectionUrl=location.href;}});
   chrome.runtime.onMessage.addListener(msg=>{
