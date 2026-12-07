@@ -1,0 +1,1 @@
+{"name":"page-assistant-tests","private":true,"scripts":{"test":"node content.test.cjs && node background.test.cjs"},"devDependencies":{"jsdom":"26.1.0"}}

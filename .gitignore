@@ -1,0 +1,19 @@
+# Generated local bridge configuration (absolute paths; never publish)
+/native/config.json
+/native/launcher.command
+/网页任务/
+# Local assets not used by the extension
+/头像原图.png
+/头像新版.png
+# Development dependencies and local caches
+**/node_modules/
+**/__pycache__/
+*.pyc
+.DS_Store
+.env
+.env.*
+*.pem
+*.key
+*.log
+*.zip
+coverage/
