@@ -1,6 +1,7 @@
 #!/usr/bin/python3
-"""Persistent Chrome Native Messaging <-> Doubao ACP; no network listener."""
+"""Persistent Chrome Native Messaging <-> known Agent CLI protocols; no listener."""
 import hashlib, json, os, pathlib, queue, signal, struct, subprocess, sys, threading, time
+from providers import discover, NAMES, Codex, Claude
 BASE = pathlib.Path(__file__).resolve().parent.parent
 CONFIG = BASE / 'native' / 'config.json'
 MAX_INPUT = 120000
@@ -52,11 +53,12 @@ def make_prompt(task, context, unchanged=False):
 class Agent:
     def __init__(self, config, q):
         cli, cwd = config['cli'], config['cwd']
-        if not os.path.isfile(cli) or not os.access(cli, os.X_OK): raise ValueError('豆包 CLI 不存在，请重新安装桥接。')
+        if not os.path.isfile(cli) or not os.access(cli, os.X_OK): raise ValueError('所选 Agent CLI 不存在，请检查本机配置。')
         if not os.path.isdir(cwd): raise ValueError('任务目录不存在，请重新安装桥接。')
         env = os.environ.copy()
         env['PATH'] = '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:' + env.get('PATH','')
-        self.p = subprocess.Popen([cli, '-C', cwd, 'acp', 'serve'], stdin=subprocess.PIPE,
+        cmd = [cli,'acp'] if config.get('backend')=='cursor' else [cli,'-C',cwd,'acp','serve']
+        self.p = subprocess.Popen(cmd, cwd=cwd, stdin=subprocess.PIPE,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, start_new_session=True)
         self.counter = 0
         def lines():
@@ -92,38 +94,49 @@ def main():
     agent = None; job = None; session = None; pending = {}; permission = None
     output = ''; deadline = 0; last_hash = None; cancelled = False; desired_mode = 'default'
     initialized = False; load_supported = False; resume = None; prompt = ''; active_hash = None
-    available_modes = set(); prompt_started = False
+    available_modes = set(); prompt_started = False; backend = None; runtime_config = None
     try:
         config = json.loads(CONFIG.read_text())
         while True:
             if deadline and time.monotonic() > deadline:
-                emit({'id':job,'type':'done','status':'timeout','text':output + '\n任务超时，先核实实际状态再重试。'})
+                emit({'id':job,'type':'done','status':'cancelled' if cancelled else 'timeout','text':output + '\n任务已停止或超时，先核实实际状态再重试。'})
                 break
             try: kind, data = q.get(timeout=1)
             except queue.Empty: continue
             if kind == 'eof': break
             if kind == 'failure': raise ValueError(data)
             if kind == 'input':
-                if data.get('type') == 'ping': emit({'type':'pong','version':2}); continue
+                if data.get('type') == 'ping': emit({'type':'pong','version':3}); continue
+                if data.get('type') == 'catalog':
+                    entries=[]
+                    for name,label in NAMES.items():
+                        try: discover(name,config); entries.append({'id':name,'name':label,'installed':True})
+                        except ValueError: entries.append({'id':name,'name':label,'installed':False})
+                    emit({'type':'catalog','agents':entries}); continue
                 if data.get('type') == 'run':
                     if job:
                         emit({'id':data.get('id'),'type':'error','message':'已有任务运行，不会重复发送。'}); continue
+                    requested = data.get('agent','doubao')
+                    if requested not in NAMES: raise ValueError('不支持的 Agent。')
+                    if backend and backend != requested: raise ValueError('Agent 已切换，请重新连接；不会串用原会话。')
+                    backend = requested
                     desired_mode = data.get('mode','default')
                     if desired_mode not in MODES: raise ValueError('不支持的执行模式。')
                     job = data['id']; output = ''; cancelled = False; permission = None; prompt_started = False
                     active_hash = context_hash(data['context'])
                     prompt = make_prompt(data['task'], data['context'], bool(session and active_hash == last_hash))
                     resume = data.get('sessionId')
-                    deadline = time.monotonic() + 900
+                    deadline = time.monotonic() + 45
                     emit({'id':job,'type':'status','status':'connecting'})
                     if not agent:
-                        agent = Agent(config,q)
+                        runtime_config = discover(backend,{**config,'_resume':resume})
+                        agent = (Codex if backend=='codex' else Claude if backend=='claude' else Agent)(runtime_config,q)
                         rid = agent.send('initialize', {'protocolVersion':1,'clientCapabilities':{},
-                            'clientInfo':{'name':'doubao-page-assistant','version':'0.2.0'}})
+                            'clientInfo':{'name':'doubao-page-assistant','version':'0.3.0'}})
                         pending[rid] = 'init'
                     elif session:
                         emit({'id':job,'type':'session','sessionId':session})
-                        rid = agent.send('session/set_mode', {'sessionId':session,'modeId':desired_mode})
+                        rid = agent.send('session/set_mode', {'sessionId':session,'modeId':'agent' if backend=='cursor' else desired_mode})
                         pending[rid] = 'mode'
                     else: raise ValueError('会话状态不可用，请新建会话。')
                 elif data.get('id') == job and data.get('type') == 'cancel':
@@ -143,7 +156,7 @@ def main():
                     agent.write({'jsonrpc':'2.0','id':rid,'result':{'outcome':{'outcome':'selected','optionId':option}}})
                     permission = None
                     emit({'id':job,'type':'status','status':'running'})
-            elif kind == 'agent_exit': raise ValueError('豆包 CLI 提前退出；原会话保留，先检查登录与实际状态。')
+            elif kind == 'agent_exit': raise ValueError('Agent CLI 提前退出；原会话保留，请检查登录、CLI 兼容性与实际状态。')
             elif kind == 'acp':
                 if data.get('method') == 'session/update':
                     if not job or not prompt_started: continue
@@ -157,7 +170,10 @@ def main():
                         title = update.get('title')
                         if title and not permission: emit({'id':job,'type':'status','status':'running','label':str(title)[:160]})
                 elif data.get('method') == 'session/request_permission':
-                    params = data.get('params',{}); options = params.get('options',[])
+                    if permission: raise ValueError('Agent 同时请求了多个授权，当前面板无法安全处理，已停止本轮。')
+                    params = data.get('params',{}); options = data.get('params',{}).get('options',[])
+                    if not job or cancelled:
+                        agent.write({'jsonrpc':'2.0','id':data['id'],'result':{'outcome':{'outcome':'cancelled'}}});continue
                     if desired_mode == 'bypass_permissions':
                         allow = next((o for o in options if o.get('kind') == 'allow_once'),None)
                         if not allow: raise ValueError('CLI 仍请求不支持的授权；未自动允许，请切换需要审批模式。')
@@ -167,34 +183,46 @@ def main():
                         emit({'id':job,'type':'permission','title':params.get('toolCall',{}).get('title','需要操作权限'),'options':options})
                 elif 'method' in data and 'id' in data:
                     agent.write({'jsonrpc':'2.0','id':data['id'],'error':{'code':-32601,'message':'Client capability not available'}})
+                    raise ValueError('Agent 请求了当前面板未支持的交互（例如问答或计划确认），已停止本轮；请在原生客户端继续。')
                 elif data.get('id') in pending:
                     stage = pending.pop(data['id'])
                     if 'error' in data:
+                        if cancelled and stage=='prompt':
+                            emit({'id':job,'type':'done','status':'cancelled','text':output});job=None;permission=None;deadline=0;continue
                         detail = str(data['error'].get('message','unknown'))[:500]
                         if stage == 'load': raise ValueError('无法恢复原会话，不会静默新建：' + detail)
-                        raise ValueError('豆包请求失败：' + detail)
+                        raise ValueError(NAMES.get(backend,'Agent')+' 请求失败：' + detail)
                     result = data.get('result',{})
                     if stage == 'init':
                         initialized = True
                         load_supported = result.get('agentCapabilities',{}).get('loadSession',False)
+                        if backend=='cursor':
+                            rid=agent.send('authenticate',{'methodId':'cursor_login'});pending[rid]='auth';continue
                         if resume:
                             if not load_supported: raise ValueError('当前 CLI 不支持恢复原会话，请主动新建。')
-                            rid = agent.send('session/load',{'sessionId':resume,'cwd':config['cwd'],'mcpServers':[]})
+                            rid = agent.send('session/load',{'sessionId':resume,'cwd':runtime_config['cwd'],'mcpServers':[]})
                             pending[rid] = 'load'
                         else:
-                            rid = agent.send('session/new',{'cwd':config['cwd'],'mcpServers':[]})
+                            rid = agent.send('session/new',{'cwd':runtime_config['cwd'],'mcpServers':[]})
                             pending[rid] = 'new'
+                    elif stage == 'auth':
+                        if resume:
+                            rid=agent.send('session/load',{'sessionId':resume,'cwd':runtime_config['cwd'],'mcpServers':[]});pending[rid]='load'
+                        else:
+                            rid=agent.send('session/new',{'cwd':runtime_config['cwd'],'mcpServers':[]});pending[rid]='new'
                     elif stage in ('new','load'):
                         session = result['sessionId'] if stage == 'new' else resume
                         modes = result.get('modes',{}).get('availableModes',[])
                         available_modes = {m['id'] for m in modes}
-                        if desired_mode not in available_modes: raise ValueError('CLI 没有声明支持所选执行模式，未发送任务。')
+                        selected_mode = 'agent' if backend=='cursor' else desired_mode
+                        if selected_mode not in available_modes: raise ValueError('CLI 没有声明支持所选模式，未发送任务。')
                         emit({'id':job,'type':'session','sessionId':session})
-                        rid = agent.send('session/set_mode',{'sessionId':session,'modeId':desired_mode})
+                        rid = agent.send('session/set_mode',{'sessionId':session,'modeId':selected_mode})
                         pending[rid] = 'mode'
                     elif stage == 'mode':
                         if cancelled:
                             emit({'id':job,'type':'done','status':'cancelled','text':output});job=None;deadline=0;continue
+                        deadline = time.monotonic() + 900
                         prompt_started = True
                         rid = agent.send('session/prompt',{'sessionId':session,'prompt':[{'type':'text','text':prompt}]})
                         pending[rid] = 'prompt'

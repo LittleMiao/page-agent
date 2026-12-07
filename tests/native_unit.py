@@ -1,7 +1,8 @@
 #!/usr/bin/python3
 """Offline ACP protocol tests using a deterministic fake agent; no accounts or filesystem writes."""
-import importlib.util,json,pathlib,unittest
+import importlib.util,json,pathlib,unittest,sys
 base=pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0,str(base/'native'))
 spec=importlib.util.spec_from_file_location('bridge',base/'native/host.py')
 bridge=importlib.util.module_from_spec(spec);spec.loader.exec_module(bridge)
 
@@ -35,10 +36,11 @@ class ProtocolTests(unittest.TestCase):
    events.append(obj)
    if obj['type']=='permission':current_q.put(('input',{'type':'cancel' if action=='cancel' else 'permission','id':'dummy-job','optionId':'allow'}))
    if obj['type'] in ('done','error'):current_q.put(('eof',None))
-  saved=(bridge.CONFIG,bridge.Agent,bridge.inbound,bridge.emit)
+  saved=(bridge.CONFIG,bridge.Agent,bridge.inbound,bridge.emit,bridge.discover)
+  bridge.discover=lambda n,c:c
   bridge.CONFIG=Config();bridge.Agent=FakeAgent;bridge.inbound=feed;bridge.emit=output
   try:bridge.main()
-  finally:bridge.CONFIG,bridge.Agent,bridge.inbound,bridge.emit=saved
+  finally:bridge.CONFIG,bridge.Agent,bridge.inbound,bridge.emit,bridge.discover=saved
   return records,events
  def test_approval(self):
   records,events=self.scenario('default')

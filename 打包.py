@@ -5,7 +5,7 @@ base=pathlib.Path(__file__).resolve().parent
 out=base.parent/'豆包网页助手.zip'
 roots=['README.md','使用说明.md','SECURITY.md','LICENSE','.gitignore','打包.py',
        '安装本机桥接.command','卸载本机桥接.command',
-       'native/host.py','native/install.py','tests/package.json','tests/package-lock.json',
+       'native/host.py','native/install.py','native/providers.py','native/configure.py','tests/providers_unit.py','tests/live_tools.py','tests/live_cancel.py','tests/package.json','tests/package-lock.json',
        'tests/content.test.cjs','tests/background.test.cjs','tests/keybindings.test.cjs','tests/widget.test.cjs','tests/native_smoke.py','tests/native_unit.py']
 files=[base/name for name in roots]
 files += [p for p in (base/'extension').rglob('*') if p.is_file() and not p.name.startswith('.')]

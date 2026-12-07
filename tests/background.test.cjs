@@ -25,6 +25,15 @@ const emit=(p,obj)=>p.onMessage.listeners[0]({...obj,id:p.sent[p.sent.length-1].
  tab.url='https://git.example.com/a/repo/merge_requests/1';
  assert((await send({type:'RUN',task:'return',context:{url:tab.url}},tab)).ok);assert.equal(ports[2].sent[0].sessionId,'test-session-one','resume returning page');
  emit(ports[2],{type:'done',status:'completed',text:'return'});
+ assert((await send({type:'RUN',task:'codex page',agent:'codex',context:{url:tab.url}},tab)).ok);
+ const pc=ports.at(-1);assert.equal(pc.sent[0].agent,'codex');assert.equal(pc.sent[0].sessionId,null,'different agent must not get doubao session');
+ assert(!(await send({type:'SET_AGENT',agent:'traex'},tab)).ok,'cannot switch active agent');
+ emit(pc,{type:'session',sessionId:'test-codex-session'});emit(pc,{type:'done',status:'completed',text:'codex'});
+ assert.equal((await send({type:'GET_STATE',url:tab.url,agent:'codex'},tab)).result.sessionId,'test-codex-session');
+ assert.equal((await send({type:'GET_STATE',url:tab.url},tab)).result.sessionId,'test-session-one');
+ assert((await send({type:'RUN',task:'return doubao',context:{url:tab.url}},tab)).ok);assert.equal(ports.at(-1).sent[0].sessionId,'test-session-one');
+ emit(ports.at(-1),{type:'done',status:'completed',text:'return'});
+ assert(!(await send({type:'RUN',task:'bad',agent:'unknown',context:{url:tab.url}},tab)).ok);
  assert((await send({type:'RESET',url:tab.url},tab)).ok);assert.equal((await send({type:'GET_STATE',url:tab.url},tab)).result,null);
  assert((await send({type:'SET_POSITION',position:{x:0.3,y:0.6}},tab)).ok);assert.equal(local.widgetPosition.x,0.3);
  assert(!(await send({type:'SET_POSITION',position:{x:'bad',y:0.6}},tab)).ok);

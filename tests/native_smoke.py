@@ -2,6 +2,7 @@
 """Real read-only multi-turn test; never uses production data."""
 import json,pathlib,struct,subprocess,sys,threading,queue,time
 base=pathlib.Path(__file__).resolve().parent.parent
+AGENT=sys.argv[sys.argv.index('--agent')+1] if '--agent' in sys.argv else 'doubao'
 
 def connect():
  p=subprocess.Popen(['/usr/bin/python3',str(base/'native/host.py')],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
@@ -18,20 +19,22 @@ def send(p,obj):
  d=json.dumps(obj,ensure_ascii=False).encode();p.stdin.write(struct.pack('<I',len(d))+d);p.stdin.flush()
 
 def wait_turn(p,q,rid,task,session=None,mode='default'):
- send(p,{'type':'run','id':rid,'task':task,'mode':mode,'sessionId':session,'context':{'url':'https://example.com/extension-smoke-test','title':'Read-only test','scope':'smart','text':'Dummy test fixture only'}})
+ send(p,{'type':'run','agent':AGENT,'id':rid,'task':task,'mode':mode,'sessionId':session,'context':{'url':'https://example.com/extension-smoke-test','title':'Read-only test','scope':'smart','text':'Dummy test fixture only'}})
  sid=session;end=time.monotonic()+100
  while time.monotonic()<end:
   obj=q.get(timeout=max(1,end-time.monotonic()))
+  if obj.get('type')=='exit':raise RuntimeError('Native host exited')
   if obj.get('id')!=rid:continue
+  if obj['type']=='status':print(AGENT,obj.get('status'),flush=True)
   if obj['type']=='session':sid=obj['sessionId']
   if obj['type']=='permission':
    reject=next((o for o in obj['options'] if o.get('kind','').startswith('reject')),None)
    if reject:send(p,{'type':'permission','id':rid,'optionId':reject['optionId']})
    else:send(p,{'type':'cancel','id':rid})
   if obj['type']=='done':
-   assert obj['status']=='completed',obj
+   assert obj['status']=='completed','Turn not completed: '+str(obj.get('status'))
    print('Completed',rid,'reply:',obj.get('text',''),flush=True);return sid,obj.get('text','')
-  if obj['type'] in ('exit','error'):raise RuntimeError(obj)
+  if obj['type'] in ('exit','error'):raise RuntimeError(obj.get('message','Native host closed'))
  raise TimeoutError('No completion in 100 seconds')
 
 def close(p):

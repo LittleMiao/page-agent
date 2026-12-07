@@ -18,10 +18,11 @@
   </style>
   <section class="panel" hidden aria-label="豆包网页助手"><div class="head"><strong>豆包网页助手</strong><button class="icon reset" title="新建会话">＋</button><button class="icon settings" title="设置">⚙</button><button class="icon collapse" title="收起面板">−</button><button class="icon close" title="当前页面临时隐藏">×</button></div>
   <div class="body"><div class="target"></div><div class="chips"></div><textarea placeholder="说动作就好，例如：解决 Conflict" aria-label="当前网页任务" maxlength="8000"></textarea>
+  <div class="toolbar"><label>Agent <select class="agent" aria-label="Agent"><option value="doubao">豆包 CLI</option><option value="codex">Codex</option><option value="cursor">Cursor Agent</option><option value="traex">Traex</option><option value="claude">Claude Code</option></select></label></div>
   <div class="toolbar"><span class="conversation">新会话</span><label>执行模式 <select class="mode" aria-label="执行模式"><option value="default">需要审批</option><option value="bypass_permissions">始终允许</option></select></label></div>
-  <div class="actions"><button class="primary send">交给豆包</button><button class="secondary stop" hidden>停止</button></div>
+  <div class="actions"><button class="primary send">发送任务</button><button class="secondary stop" hidden>停止</button></div>
   <details><summary>本次页面上下文 <span class="size"></span></summary><div class="scope"><label>范围 <select class="scope-select"><option value="smart">精简（默认）</option><option value="page">页面节选</option><option value="selection">仅选中文字</option><option value="link">仅链接与标题</option></select></label></div><pre class="preview"></pre></details>
-  <div class="status" role="status"></div><div class="permissions" hidden></div><div class="result" hidden></div><div class="note">非官方扩展 · 本机豆包 CLI</div></div></section>
+  <div class="status" role="status"></div><div class="permissions" hidden></div><div class="result" hidden></div><div class="note">非官方扩展 · 连接本机 Agent CLI</div></div></section>
   <button class="orb" title="在当前网页问豆包" aria-label="打开豆包网页助手"><img alt="" draggable="false" src="${chrome.runtime.getURL('icons/128.png')}"></button>`;
   document.documentElement.appendChild(host);
   const $=s=>root.querySelector(s);
@@ -77,7 +78,7 @@
     return out;
   }
   function refresh(){
-    snapshot=collect();const key=pageKey(snapshot.url);
+    snapshot=collect();const key=$('.agent').value+'|'+pageKey(snapshot.url);
     if(viewKey&&viewKey!==key&&!busy){hasSession=false;currentId='';$('.result').hidden=true;$('.result').textContent='';$('.status').textContent='';$('textarea').value='';}
     viewKey=key;
     $('.target').textContent=(snapshot.target.kind==='merge_request'?`MR !${snapshot.target.number} · `:'')+snapshot.title;$('.target').title=snapshot.url;
@@ -85,7 +86,7 @@
     $('.conversation').textContent=hasSession?'继续当前会话':'新会话';
   }
   async function restore(){
-    const state=await chrome.runtime.sendMessage({type:'GET_STATE',url:snapshot.url}).catch(()=>null);
+    const state=await chrome.runtime.sendMessage({type:'GET_STATE',url:snapshot.url,agent:$('.agent').value}).catch(()=>null);
     if(state?.ok&&state.result){
       const s=state.result;currentId=s.id;hasSession=!!s.sessionId;
       if(['connecting','running','stopping','waiting_permission'].includes(s.status))$('.mode').value=s.mode||$('.mode').value;
@@ -98,11 +99,11 @@
     if(selectionUrl!==location.href){selected='';selectionUrl=location.href;}selected=window.getSelection()?.toString()||selected;
     host.style.display='block';$('.panel').hidden=false;layout();refresh();
     const prefs=await chrome.runtime.sendMessage({type:'GET_PREFERENCES'}).catch(()=>null);
-    if(prefs?.ok){$('.mode').value=prefs.result.mode;keyboard=DoubaoPageKeys.normalize(prefs.result.keyboard);}
+    if(prefs?.ok){if(!busy)$('.agent').value=prefs.result.agent||'doubao';refresh();$('.mode').value=prefs.result.mode;keyboard=DoubaoPageKeys.normalize(prefs.result.keyboard);}
     $('textarea').title=`${DoubaoPageKeys.label(keyboard.send)} 发送；${DoubaoPageKeys.label(keyboard.newline)} 换行`;
     await restore();if(!busy)$('textarea').focus();
   }
-  const statusLabel=s=>({connecting:'正在连接豆包…',running:'豆包正在处理…',stopping:'正在停止…',waiting_permission:'等待操作权限',completed:'本轮完成，可继续补充',cancelled:'已停止，可继续补充',failed:'本轮未完成，请核实后继续',timeout:'任务超时，请检查后再发起'}[s]||s);
+  const statusLabel=s=>({connecting:'正在连接 Agent…',running:'Agent 正在处理…',stopping:'正在停止…',waiting_permission:'等待操作权限',completed:'本轮完成，可继续补充',cancelled:'已停止，可继续补充',failed:'本轮未完成，请核实后继续',timeout:'任务超时，请检查后再发起'}[s]||s);
   function showPermission(event){
     const box=$('.permissions');box.hidden=false;box.replaceChildren();const title=document.createElement('p');title.textContent=event.title;box.appendChild(title);
     const labels={allow_once:'允许本次',allow_always:'始终允许此操作',reject_once:'拒绝本次',reject_always:'始终拒绝此操作'};
@@ -110,9 +111,9 @@
     $('.status').textContent='等待操作权限';
   }
   function setBusy(value){
-    busy=value;$('.send').disabled=value;$('textarea').disabled=value;$('.mode').disabled=value;$('.scope-select').disabled=value;$('.reset').disabled=value;
+    busy=value;$('.send').disabled=value;$('textarea').disabled=value;$('.agent').disabled=value;$('.mode').disabled=value;$('.scope-select').disabled=value;$('.reset').disabled=value;
     root.querySelectorAll('.chip').forEach(b=>b.disabled=value);$('.stop').hidden=!value;$('.orb').classList.toggle('busy',value);
-    $('.send').textContent=value?'处理中…':hasSession?'继续会话':'交给豆包';if(!value)$('.permissions').hidden=true;
+    $('.send').textContent=value?'处理中…':hasSession?'继续会话':'发送任务';if(!value)$('.permissions').hidden=true;
   }
   function showResult(text){$('.result').hidden=false;$('.result').textContent=text;$('.result').scrollTop=$('.result').scrollHeight;}
   $('.orb').addEventListener('pointerdown',e=>{
@@ -147,8 +148,14 @@
   $('.close').addEventListener('click',e=>{if(e.isTrusted){$('.panel').hidden=true;host.style.display='none';}});
   $('.settings').addEventListener('click',e=>{if(e.isTrusted)chrome.runtime.sendMessage({type:'OPEN_OPTIONS'});});
   $('.reset').addEventListener('click',async e=>{
-    if(!e.isTrusted||busy)return;const r=await chrome.runtime.sendMessage({type:'RESET',url:snapshot.url});
+    if(!e.isTrusted||busy)return;const r=await chrome.runtime.sendMessage({type:'RESET',url:snapshot.url,agent:$('.agent').value});
     if(r.ok){hasSession=false;currentId='';$('textarea').value='';$('.result').hidden=true;$('.result').textContent='';$('.status').textContent='已新建会话；旧会话不会删除。';refresh();setBusy(false);}else $('.status').textContent=r.error;
+  });
+  $('.agent').addEventListener('change',async e=>{
+    if(!e.isTrusted||busy)return;
+    const r=await chrome.runtime.sendMessage({type:'SET_AGENT',agent:$('.agent').value});
+    if(!r.ok){$('.status').textContent=r.error;return;}
+    refresh();await restore();$('.note').textContent='非官方扩展 · '+$('.agent').selectedOptions[0].textContent+' · 网页数据交给所选服务，请确认允许';
   });
   $('.mode').addEventListener('change',async e=>{
     if(!e.isTrusted||busy)return;const r=await chrome.runtime.sendMessage({type:'SET_MODE',mode:$('.mode').value});
@@ -158,10 +165,10 @@
   const quick=/\/merge_requests\/\d+|\/pull\/\d+/.test(location.pathname)?['解决 Conflict','检查这个 MR','解释当前改动']:['总结这个页面','解释选中内容','帮我处理这个页面'];
   for(const text of quick){const b=document.createElement('button');b.className='chip';b.textContent=text;b.addEventListener('click',e=>{if(e.isTrusted&&!busy){$('textarea').value=text;if(text==='解释选中内容'){$('.scope-select').value='selection';refresh();}$('textarea').focus();}});$('.chips').appendChild(b);}
   async function send(){
-    if(busy)return;const task=$('textarea').value.trim();if(!task){$('.status').textContent='先告诉豆包要做什么。';return;}
-    refresh();currentId='';$('.result').hidden=true;$('.result').textContent='';setBusy(true);$('.status').textContent='正在连接豆包…';
-    try{const r=await chrome.runtime.sendMessage({type:'RUN',task,context:snapshot,mode:$('.mode').value});if(!r.ok)throw new Error(r.error);currentId=r.result.id;$('textarea').value='';}
-    catch(e){setBusy(false);$('.status').textContent=e.message;}
+    if(busy)return;const task=$('textarea').value.trim();if(!task){$('.status').textContent='先告诉所选 Agent 要做什么。';return;}
+    refresh();currentId='';$('.result').hidden=true;$('.result').textContent='';setBusy(true);$('.status').textContent='正在连接 Agent…';
+    try{const r=await chrome.runtime.sendMessage({type:'RUN',task,context:snapshot,agent:$('.agent').value,mode:$('.mode').value});if(!r.ok)throw new Error(r.error);currentId=r.result.id;$('textarea').value='';}
+    catch(e){setBusy(false);$('.status').textContent=/Extension context invalidated/i.test(e.message)?'扩展已重新加载，请刷新当前网页后使用。':e.message;}
   }
   $('.send').addEventListener('click',e=>{if(e.isTrusted)send();});
   $('textarea').addEventListener('keydown',e=>{

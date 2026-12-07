@@ -22,7 +22,7 @@ const tick=()=>new Promise(r=>setImmediate(r));
  const link=JSON.parse(root.querySelector('.preview').textContent);assert(!link.text);assert(!link.selection);
  root.querySelector('textarea').value='Malicious automatic request';root.querySelector('.send').click();assert.equal(sent.filter(x=>x.type==='RUN').length,0);
  state={id:'turn-a',status:'running',url:snap.url,sessionId:'opaque-test-session',mode:'default'};listener({type:'OPEN'});await tick();
- assert(root.querySelector('textarea').disabled,'input locked running');assert(root.querySelector('.mode').disabled);assert(root.querySelector('.reset').disabled);
+ assert(root.querySelector('textarea').disabled,'input locked running');assert(root.querySelector('.mode').disabled);assert(root.querySelector('.agent').disabled,'agent locked running');assert(root.querySelector('.reset').disabled);
  listener({type:'JOB_EVENT',event:{id:'turn-a',type:'done',status:'completed',text:'done'}});
  assert(!root.querySelector('textarea').disabled,'unlocked after done');assert.equal(root.querySelector('.send').textContent,'继续会话');
  w.eval(code);assert.equal(w.document.querySelectorAll('#doubao-page-assistant-root').length,1);
