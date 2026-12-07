@@ -1,8 +1,8 @@
-# 豆包网页助手
+# Page Agent · 网页 Agent 助手
 
 不用划选，也不用复制链接：点当前网页的悬浮头像，把任务交给你选的本机 Agent。
 
-**[⬇ 下载 v0.3.0 安装包（ZIP）](https://github.com/LittleMiao/doubao-page-assistant/releases/download/v0.3.0/doubao-page-assistant-v0.3.0.zip)** · **[最新版发布页](https://github.com/LittleMiao/doubao-page-assistant/releases/tag/v0.3.0)** · **[完整使用说明](使用说明.md)**
+**[⬇ 下载 v0.3.1 安装包（ZIP）](https://github.com/LittleMiao/page-agent/releases/download/v0.3.1/page-agent-v0.3.1.zip)** · **[最新版发布页](https://github.com/LittleMiao/page-agent/releases/tag/v0.3.1)** · **[完整使用说明](使用说明.md)**
 
 非官方、实验性 Chrome Manifest V3 扩展，当前支持 **macOS + Google Chrome**。它是网页入口和本机 CLI 桥接，不是官方桌面客户端注入，也不保证弹出各产品的桌面任务窗口。
 

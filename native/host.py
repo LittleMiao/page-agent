@@ -132,7 +132,7 @@ def main():
                         runtime_config = discover(backend,{**config,'_resume':resume})
                         agent = (Codex if backend=='codex' else Claude if backend=='claude' else Agent)(runtime_config,q)
                         rid = agent.send('initialize', {'protocolVersion':1,'clientCapabilities':{},
-                            'clientInfo':{'name':'doubao-page-assistant','version':'0.3.0'}})
+                            'clientInfo':{'name':'page-agent','version':'0.3.1'}})
                         pending[rid] = 'init'
                     elif session:
                         emit({'id':job,'type':'session','sessionId':session})

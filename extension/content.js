@@ -16,14 +16,14 @@
   details{margin-top:12px;color:#657082;font-size:12px}summary{cursor:pointer}.preview{max-height:170px;overflow:auto;white-space:pre-wrap;word-break:break-word;font:12px/1.6 -apple-system,sans-serif;color:#687487;background:#f6f8fb;padding:8px;border-radius:8px}.scope{margin:9px 0}
   .status{font-size:12px;color:#657082;margin-top:10px}.result{margin-top:12px;white-space:pre-wrap;word-break:break-word;max-height:30vh;overflow:auto;font-size:13px;border-top:1px solid #edf0f5;padding-top:12px}.note{font-size:11px;color:#8893a3;margin-top:9px}.permissions{font-size:12px}.permissions button{margin:3px}
   </style>
-  <section class="panel" hidden aria-label="豆包网页助手"><div class="head"><strong>豆包网页助手</strong><button class="icon reset" title="新建会话">＋</button><button class="icon settings" title="设置">⚙</button><button class="icon collapse" title="收起面板">−</button><button class="icon close" title="当前页面临时隐藏">×</button></div>
+  <section class="panel" hidden aria-label="Page Agent"><div class="head"><strong>Page Agent</strong><button class="icon reset" title="新建会话">＋</button><button class="icon settings" title="设置">⚙</button><button class="icon collapse" title="收起面板">−</button><button class="icon close" title="当前页面临时隐藏">×</button></div>
   <div class="body"><div class="target"></div><div class="chips"></div><textarea placeholder="说动作就好，例如：解决 Conflict" aria-label="当前网页任务" maxlength="8000"></textarea>
   <div class="toolbar"><label>Agent <select class="agent" aria-label="Agent"><option value="doubao">豆包 CLI</option><option value="codex">Codex</option><option value="cursor">Cursor Agent</option><option value="traex">Traex</option><option value="claude">Claude Code</option></select></label></div>
   <div class="toolbar"><span class="conversation">新会话</span><label>执行模式 <select class="mode" aria-label="执行模式"><option value="default">需要审批</option><option value="bypass_permissions">始终允许</option></select></label></div>
   <div class="actions"><button class="primary send">发送任务</button><button class="secondary stop" hidden>停止</button></div>
   <details><summary>本次页面上下文 <span class="size"></span></summary><div class="scope"><label>范围 <select class="scope-select"><option value="smart">精简（默认）</option><option value="page">页面节选</option><option value="selection">仅选中文字</option><option value="link">仅链接与标题</option></select></label></div><pre class="preview"></pre></details>
   <div class="status" role="status"></div><div class="permissions" hidden></div><div class="result" hidden></div><div class="note">非官方扩展 · 连接本机 Agent CLI</div></div></section>
-  <button class="orb" title="在当前网页问豆包" aria-label="打开豆包网页助手"><img alt="" draggable="false" src="${chrome.runtime.getURL('icons/128.png')}"></button>`;
+  <button class="orb" title="从当前网页发起 Agent 任务" aria-label="打开Page Agent"><img alt="" draggable="false" src="${chrome.runtime.getURL('icons/128.png')}"></button>`;
   document.documentElement.appendChild(host);
   const $=s=>root.querySelector(s);
   let snapshot,selected='',busy=false,currentId='',selectionUrl=location.href,viewKey='',hasSession=false;

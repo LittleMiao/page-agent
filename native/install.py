@@ -33,7 +33,7 @@ print('检测到 CLI（登录状态需发起任务验证）：'+('、'.join(foun
 # Escape POSIX single quotes, preserving a path containing spaces or non-ASCII.
 quoted="'"+str(BASE/'native/host.py').replace("'","'\"'\"'")+"'"
 launcher.write_text('#!/bin/sh\nexec /usr/bin/python3 '+quoted+'\n',encoding='utf-8');launcher.chmod(0o700)
-host={'name':NAME,'description':'豆包网页助手原生桥接，仅本扩展可连接','path':str(launcher),'type':'stdio','allowed_origins':['chrome-extension://'+ext_id+'/']}
+host={'name':NAME,'description':'Page Agent 原生桥接，仅本扩展可连接','path':str(launcher),'type':'stdio','allowed_origins':['chrome-extension://'+ext_id+'/']}
 target.write_text(json.dumps(host,ensure_ascii=False,indent=2),encoding='utf-8');target.chmod(0o600)
 print('本机桥接已注册（不启动网络服务）。')
 print('扩展目录：'+str(BASE/'extension'))

@@ -71,7 +71,7 @@ class Codex(Process):
             self.cancel_requested=True
             if self.turn:self.wire({'id':i,'method':'turn/interrupt','params':{'threadId':self.session,'turnId':self.turn}})
             return i
-        if method=='initialize':m='initialize';p={'clientInfo':{'name':'page-assistant','version':'0.3.0'}}
+        if method=='initialize':m='initialize';p={'clientInfo':{'name':'page-agent','version':'0.3.1'}}
         elif method in ('session/new','session/load'):
             m='thread/start' if method=='session/new' else 'thread/resume'
             p={'cwd':self.cwd,'approvalPolicy':'on-request','sandbox':'workspace-write'}

@@ -2,7 +2,7 @@
 """Rebuild a portable bundle from an explicit source allowlist; never collect local runtime data."""
 import pathlib, zipfile
 base=pathlib.Path(__file__).resolve().parent
-out=base.parent/'豆包网页助手.zip'
+out=base.parent/'Page Agent.zip'
 roots=['README.md','使用说明.md','SECURITY.md','LICENSE','.gitignore','打包.py',
        '安装本机桥接.command','卸载本机桥接.command',
        'native/host.py','native/install.py','native/providers.py','native/configure.py','tests/providers_unit.py','tests/live_tools.py','tests/live_cancel.py','tests/package.json','tests/package-lock.json',
@@ -13,7 +13,7 @@ for p in files:
     if not p.is_file() or p.is_symlink():raise ValueError('Missing or symlinked source: '+str(p.relative_to(base)))
 with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
     for p in sorted(files):
-        name=(pathlib.Path('豆包网页助手')/p.relative_to(base)).as_posix()
+        name=(pathlib.Path('Page Agent')/p.relative_to(base)).as_posix()
         info=zipfile.ZipInfo(name,date_time=(2020,1,1,0,0,0))
         info.compress_type=zipfile.ZIP_DEFLATED
         info.external_attr=(0o100755 if p.suffix=='.command' else 0o100644)<<16
